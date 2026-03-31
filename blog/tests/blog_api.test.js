@@ -40,13 +40,35 @@ test('all blogs are returned', async () => {
   assert.strictEqual(response.body.length, initialBlogs.length)
 })
 
-test.only('verify that the unique identifier property of the blog posts is named id', async () => {
+test('verify that the unique identifier property of the blog posts is named id', async () => {
   const response = await api.get('/api/blogs')
 
   const blogs = response.body
 
   assert('id' in blogs[0])
   assert.strictEqual(blogs[0]._id, undefined)
+})
+
+test.only('a valid blog can be added', async () => {
+  const newBlog = {
+    title: "Node is amazing",
+    author: "John Doe",
+    url: "http://nodeisamazing.com",
+    likes: 10
+  }
+
+  await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+  const response = await api.get('/api/blogs')
+  assert.strictEqual(response.body.length, initialBlogs.length + 1)
+
+  const contents = response.body.map(b => b.title)
+
+  assert(contents.includes('Node is amazing'))
 })
 
 after(async () => {
