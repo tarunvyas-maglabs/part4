@@ -34,10 +34,19 @@ test('blogs returned as json', async () => {
     .expect('Content-Type', /application\/json/)
 })
 
-test.only('all blogs are returned', async () => {
+test('all blogs are returned', async () => {
   const response = await api.get('/api/blogs')
 
   assert.strictEqual(response.body.length, initialBlogs.length)
+})
+
+test.only('verify that the unique identifier property of the blog posts is named id', async () => {
+  const response = await api.get('/api/blogs')
+
+  const blogs = response.body
+
+  assert('id' in blogs[0])
+  assert.strictEqual(blogs[0]._id, undefined)
 })
 
 after(async () => {
