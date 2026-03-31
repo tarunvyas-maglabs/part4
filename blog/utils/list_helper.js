@@ -41,8 +41,7 @@ const mostLikes = (blogs) => {
     const likes = blogs.filter(blog => blog.author === author).reduce((sum, curr) => sum + curr.likes, 0)
     listOfAuthorAndLikes.push({ author: author, likes: likes })
   }
-
-  console.log(listOfAuthorAndLikes)
+  
   return listOfAuthorAndLikes.sort((a, b) => b.likes - a.likes)[0]
 }
 
