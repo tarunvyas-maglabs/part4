@@ -3,9 +3,15 @@ const mongoose = require('mongoose')
 mongoose.set('strictQuery', false)
 
 const blogSchema = mongoose.Schema({
-  title: String,
+  title: {
+    type: String,
+    required: true
+  },
   author: String,
-  url: String,
+  url: {
+    type: String,
+    required: true
+  },
   likes: Number
 })
 

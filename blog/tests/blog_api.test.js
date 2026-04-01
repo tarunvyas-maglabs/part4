@@ -1,4 +1,4 @@
-const { test, after, beforeEach } = require('node:test')
+const { test, after, beforeEach, describe } = require('node:test')
 const assert = require('node:assert')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
@@ -49,7 +49,7 @@ test('verify that the unique identifier property of the blog posts is named id',
   assert.strictEqual(blogs[0]._id, undefined)
 })
 
-test.only('a valid blog can be added', async () => {
+test('a valid blog can be added', async () => {
   const newBlog = {
     title: "Node is amazing",
     author: "John Doe",
@@ -70,6 +70,57 @@ test.only('a valid blog can be added', async () => {
 
   assert(contents.includes('Node is amazing'))
 })
+
+test('verifies that missing likes property will default to the value 0', async () => {
+  const newBlog = {
+    title: "Node is amazing",
+    author: "John Doe",
+    url: "http://nodeisamazing.com",
+  }
+
+  await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+  const response = await api.get('/api/blogs')
+
+  const blog = response.body.find(blog => blog.title === newBlog.title)
+  assert.strictEqual(blog.likes, 0)
+})
+
+describe('handles missing data correctly' , () => {
+
+  test.only('missing title', async () => {
+      const missingTitleBlog = {
+        author: "John Doe",
+        url: "http://nodeisamazing.com",
+        likes: 10
+      }
+
+      await api
+        .post('/api/blogs')
+        .send(missingTitleBlog)
+        .expect(400)
+  })
+
+  test.only('missing url', async () => {
+    const missingUrlBlog = {
+      title: "Node is amazing",
+      author: "John Doe",
+      likes: 10
+    }
+
+    await api
+      .post('/api/blogs')
+      .send(missingUrlBlog)
+      .expect(400)
+  })
+
+})
+
+
 
 after(async () => {
   await mongoose.connection.close()
