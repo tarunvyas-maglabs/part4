@@ -19,4 +19,26 @@ blogRouter.post('/', async (request, response) => {
   return response.status(201).json(savedBlog)
 })
 
+blogRouter.delete('/:id', async (request, response) => {
+  await Blog.findByIdAndDelete(request.params.id)
+  response.status(204).end()
+})
+
+blogRouter.put('/:id', async (request, repsonse) => {
+  const body = request.body
+
+  const blog = await Blog.findById(request.params.id)
+  if (!blog) {
+    return repsonse.status(404).end()
+  }
+  
+  blog.title = body.title
+  blog.author = body.author
+  blog.url = body.url
+  blog.likes = body.likes
+
+  const updatedBlog = await blog.save()
+  return repsonse.json(updatedBlog)
+})
+
 module.exports = blogRouter

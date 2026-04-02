@@ -92,7 +92,7 @@ test('verifies that missing likes property will default to the value 0', async (
 
 describe('handles missing data correctly' , () => {
 
-  test.only('missing title', async () => {
+  test('missing title', async () => {
       const missingTitleBlog = {
         author: "John Doe",
         url: "http://nodeisamazing.com",
@@ -105,7 +105,7 @@ describe('handles missing data correctly' , () => {
         .expect(400)
   })
 
-  test.only('missing url', async () => {
+  test('missing url', async () => {
     const missingUrlBlog = {
       title: "Node is amazing",
       author: "John Doe",
@@ -120,7 +120,38 @@ describe('handles missing data correctly' , () => {
 
 })
 
+describe('deletion of a blog', () => {
+  test.only('succeds with status code 204 if id is valid', async () => {
+    const blogsAtStart = await api.get('/api/blogs')
+    const blogToDelete = blogsAtStart.body[0]
 
+    await api
+      .delete(`/api/blogs/${blogToDelete.id}`)
+      .expect(204)
+
+    const blogsAtEnd = await api.get('/api/blogs')
+    assert.strictEqual(blogsAtEnd.body.length, initialBlogs.length - 1)
+
+    const blogTitles = blogsAtEnd.body.map(blog => blog.title)
+    assert(!blogTitles.includes(blogToDelete.title))
+  })
+})
+
+describe('updating contents of a blog', () => {
+  test.only('succeds with status code 204 if id is valid', async () => {
+    const newLikes = 30
+    const blogsAtStart = await api.get('/api/blogs')
+    const blogToUpdate = blogsAtStart.body[0]
+    const blogUpdatedContent = {
+      ...blogToUpdate,
+      likes: newLikes
+    }
+
+    const updatedBlog = await api.put(`/api/blogs/${blogToUpdate.id}`).send(blogUpdatedContent)
+
+    assert.strictEqual(updatedBlog.body.likes, newLikes)
+  })
+})
 
 after(async () => {
   await mongoose.connection.close()
