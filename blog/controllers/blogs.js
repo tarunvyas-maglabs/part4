@@ -1,12 +1,12 @@
-const blogRouter = require('express').Router()
+const blogsRouter = require('express').Router()
 const Blog = require('../models/blog')
 
-blogRouter.get('/', async (request, response) => {
+blogsRouter.get('/', async (request, response) => {
   const blogs = await Blog.find({})
   response.json(blogs)
 })
 
-blogRouter.post('/', async (request, response) => {
+blogsRouter.post('/', async (request, response) => {
   const body = request.body
   const blog = new Blog({
     title: body.title,
@@ -19,12 +19,12 @@ blogRouter.post('/', async (request, response) => {
   return response.status(201).json(savedBlog)
 })
 
-blogRouter.delete('/:id', async (request, response) => {
+blogsRouter.delete('/:id', async (request, response) => {
   await Blog.findByIdAndDelete(request.params.id)
   response.status(204).end()
 })
 
-blogRouter.put('/:id', async (request, repsonse) => {
+blogsRouter.put('/:id', async (request, repsonse) => {
   const body = request.body
 
   const blog = await Blog.findById(request.params.id)
@@ -41,4 +41,4 @@ blogRouter.put('/:id', async (request, repsonse) => {
   return repsonse.json(updatedBlog)
 })
 
-module.exports = blogRouter
+module.exports = blogsRouter
