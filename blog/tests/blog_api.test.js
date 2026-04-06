@@ -1,9 +1,11 @@
 const { test, after, beforeEach, describe } = require('node:test')
 const assert = require('node:assert')
 const mongoose = require('mongoose')
+const bcrypt = require('bcrypt')
 const supertest = require('supertest')
 const app = require('../app')
 const Blog = require('../models/blog')
+const User = require('../models/user')
 
 const api = supertest(app)
 
@@ -22,9 +24,30 @@ const initialBlogs = [
   }
 ]
 
+let token;
+
 beforeEach(async () => {
+  await User.deleteMany({})
   await Blog.deleteMany({})
-  await Blog.insertMany(initialBlogs)
+
+  const passwordHash = await bcrypt.hash('sekret', 10)
+  const newUser = new User({ username: 'root', passwordHash: passwordHash })
+  await newUser.save()
+
+  const user = await User.findOne({username: newUser.username })
+
+  const promisesArray = []
+  for (const blog of initialBlogs){
+    const updatedBlog = new Blog({
+      ...blog,
+      user: user._id
+    })
+    promisesArray.push(updatedBlog.save())
+  }
+  await Promise.all(promisesArray)
+
+  const result = await api.post('/api/login').send({ username: 'root', password: 'sekret'})
+  token = result.body.token
 })
 
 test('blogs returned as json', async () => {
@@ -36,7 +59,6 @@ test('blogs returned as json', async () => {
 
 test('all blogs are returned', async () => {
   const response = await api.get('/api/blogs')
-
   assert.strictEqual(response.body.length, initialBlogs.length)
 })
 
@@ -50,6 +72,7 @@ test('verify that the unique identifier property of the blog posts is named id',
 })
 
 test('a valid blog can be added', async () => {
+
   const newBlog = {
     title: "Node is amazing",
     author: "John Doe",
@@ -60,6 +83,7 @@ test('a valid blog can be added', async () => {
   await api
     .post('/api/blogs')
     .send(newBlog)
+    .set('authorization', `Bearer ${token}`)
     .expect(201)
     .expect('Content-Type', /application\/json/)
 
@@ -69,6 +93,7 @@ test('a valid blog can be added', async () => {
   const contents = response.body.map(b => b.title)
 
   assert(contents.includes('Node is amazing'))
+
 })
 
 test('verifies that missing likes property will default to the value 0', async () => {
@@ -81,6 +106,7 @@ test('verifies that missing likes property will default to the value 0', async (
   await api
     .post('/api/blogs')
     .send(newBlog)
+    .set('authorization', `Bearer ${token}`)
     .expect(201)
     .expect('Content-Type', /application\/json/)
 
@@ -102,6 +128,7 @@ describe('handles missing data correctly' , () => {
       await api
         .post('/api/blogs')
         .send(missingTitleBlog)
+        .set('authorization', `Bearer ${token}`)
         .expect(400)
   })
 
@@ -115,18 +142,20 @@ describe('handles missing data correctly' , () => {
     await api
       .post('/api/blogs')
       .send(missingUrlBlog)
+      .set('authorization', `Bearer ${token}`)
       .expect(400)
   })
 
 })
 
 describe('deletion of a blog', () => {
-  test.only('succeds with status code 204 if id is valid', async () => {
+  test('succeds with status code 204 if id is valid', async () => {
     const blogsAtStart = await api.get('/api/blogs')
     const blogToDelete = blogsAtStart.body[0]
 
     await api
       .delete(`/api/blogs/${blogToDelete.id}`)
+      .set('authorization', `Bearer ${token}`)
       .expect(204)
 
     const blogsAtEnd = await api.get('/api/blogs')
@@ -138,7 +167,7 @@ describe('deletion of a blog', () => {
 })
 
 describe('updating contents of a blog', () => {
-  test.only('succeds with status code 204 if id is valid', async () => {
+  test('succeds with status code 204 if id is valid', async () => {
     const newLikes = 30
     const blogsAtStart = await api.get('/api/blogs')
     const blogToUpdate = blogsAtStart.body[0]
@@ -149,7 +178,7 @@ describe('updating contents of a blog', () => {
 
     const updatedBlog = await api.put(`/api/blogs/${blogToUpdate.id}`).send(blogUpdatedContent)
 
-    assert.strictEqual(updatedBlog.body.likes, newLikes)
+    assert.strictEqual(updatedBlog.body.likes, 30)
   })
 })
 
